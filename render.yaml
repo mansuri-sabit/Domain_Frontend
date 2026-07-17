@@ -1,0 +1,21 @@
+services:
+  - name: domainfinder-frontend
+    type: web
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Relative path: the rewrite rule below proxies it to the backend, so the
+      # browser's requests stay same-origin — no CORS, no baked-in absolute URL.
+      - key: VITE_API_BASE_URL
+        value: /api/v1
+    routes:
+      # NOTE: update the host below to match the backend's actual deployed URL
+      # (see https://github.com/mansuri-sabit/Domain_names) — this default is
+      # only correct if that exact service name was available on Render.
+      - type: rewrite
+        source: /api/*
+        destination: https://domainfinder-backend.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
