@@ -26,8 +26,10 @@ export function checkDomain(name) {
   return post('/check-domain', { name })
 }
 
-export function generateNames(prompt, count = 8) {
-  return post('/generate-names', { prompt, count })
+export function generateNames(prompt, count = 8, tlds = null) {
+  const body = { prompt, count }
+  if (tlds && tlds.length) body.tlds = tlds
+  return post('/generate-names', body)
 }
 
 export { ApiError }

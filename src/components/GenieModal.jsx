@@ -6,6 +6,8 @@ const MIN_COUNT = 1
 const MAX_COUNT = 500
 const DEFAULT_COUNT = 8
 const LARGE_BATCH_THRESHOLD = 50
+// Kept in sync with the backend's default SUPPORTED_TLDS (see .env.example).
+const AVAILABLE_TLDS = ['com', 'in']
 
 function clampCount(value) {
   if (!Number.isFinite(value)) return DEFAULT_COUNT
@@ -15,9 +17,16 @@ function clampCount(value) {
 export default function GenieModal({ onClose }) {
   const [prompt, setPrompt] = useState('')
   const [countInput, setCountInput] = useState(String(DEFAULT_COUNT))
+  const [selectedTlds, setSelectedTlds] = useState(AVAILABLE_TLDS)
   const [ideas, setIdeas] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  function toggleTld(tld) {
+    setSelectedTlds((prev) =>
+      prev.includes(tld) ? prev.filter((t) => t !== tld) : [...prev, tld],
+    )
+  }
 
   function handleCountChange(e) {
     const value = e.target.value
@@ -34,7 +43,7 @@ export default function GenieModal({ onClose }) {
 
   async function handleGenerate(e) {
     e?.preventDefault()
-    if (!prompt.trim()) return
+    if (!prompt.trim() || selectedTlds.length === 0) return
 
     const count = clampCount(parseInt(countInput, 10))
     setCountInput(String(count))
@@ -42,7 +51,7 @@ export default function GenieModal({ onClose }) {
     setLoading(true)
     setError('')
     try {
-      const data = await generateNames(prompt, count)
+      const data = await generateNames(prompt, count, selectedTlds)
       // Prepend new ideas; keep previous batches so "give me more" never loses results.
       setIdeas((prev) => [...data.names, ...prev])
     } catch (err) {
@@ -72,6 +81,20 @@ export default function GenieModal({ onClose }) {
             rows={3}
           />
 
+          <fieldset className="tld-filter">
+            <legend>Check TLDs</legend>
+            {AVAILABLE_TLDS.map((tld) => (
+              <label key={tld} className="tld-checkbox">
+                <input
+                  type="checkbox"
+                  checked={selectedTlds.includes(tld)}
+                  onChange={() => toggleTld(tld)}
+                />
+                .{tld}
+              </label>
+            ))}
+          </fieldset>
+
           <div className="genie-controls">
             <label className="count-field">
               Number of domains
@@ -84,10 +107,14 @@ export default function GenieModal({ onClose }) {
                 onBlur={handleCountBlur}
               />
             </label>
-            <button type="submit" disabled={loading}>
+            <button type="submit" disabled={loading || selectedTlds.length === 0}>
               {loading ? 'Conjuring…' : ideas.length ? 'Give me more ideas' : 'Generate ideas'}
             </button>
           </div>
+
+          {selectedTlds.length === 0 && (
+            <p className="error-text">Select at least one TLD to check.</p>
+          )}
 
           {isLargeBatch && (
             <p className="hint-text">Large batches check many domains and can take a few minutes.</p>
