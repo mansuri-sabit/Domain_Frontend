@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { generateNames } from '../api'
+import { useEffect, useState } from 'react'
+import { generateNames, getGenerationHistory } from '../api'
 import ResultsTable from './ResultsTable'
 
 const MIN_COUNT = 1
@@ -21,6 +21,15 @@ export default function GenieModal({ onClose }) {
   const [ideas, setIdeas] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showAvailableOnly, setShowAvailableOnly] = useState(false)
+
+  useEffect(() => {
+    // Best-effort: past generations are a convenience, not core functionality —
+    // a failed/slow history fetch shouldn't block using the Genie right away.
+    getGenerationHistory()
+      .then((data) => setIdeas(data.names))
+      .catch(() => {})
+  }, [])
 
   function toggleTld(tld) {
     setSelectedTlds((prev) =>
@@ -62,6 +71,20 @@ export default function GenieModal({ onClose }) {
   }
 
   const isLargeBatch = (parseInt(countInput, 10) || 0) > LARGE_BATCH_THRESHOLD
+
+  // Show only the available domain(s) within each name; names with nothing
+  // available under the current filter drop out entirely rather than showing
+  // an empty row.
+  const displayedIdeas = showAvailableOnly
+    ? ideas
+        .map((idea) => ({
+          ...idea,
+          domains: Object.fromEntries(
+            Object.entries(idea.domains).filter(([, status]) => status === 'available'),
+          ),
+        }))
+        .filter((idea) => Object.keys(idea.domains).length > 0)
+    : ideas
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -125,7 +148,20 @@ export default function GenieModal({ onClose }) {
 
         {ideas.length > 0 && (
           <div className="genie-results">
-            <ResultsTable rows={ideas} />
+            <label className="tld-checkbox available-only-toggle">
+              <input
+                type="checkbox"
+                checked={showAvailableOnly}
+                onChange={(e) => setShowAvailableOnly(e.target.checked)}
+              />
+              Show available only
+            </label>
+
+            {displayedIdeas.length > 0 ? (
+              <ResultsTable rows={displayedIdeas} />
+            ) : (
+              <p className="hint-text">No available domains among the current results.</p>
+            )}
           </div>
         )}
       </div>
