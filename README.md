@@ -34,18 +34,28 @@ The image serves the built app via nginx (`nginx.conf`), proxying `/api/*` to a
 
 ## Deploy to Render
 
-`render.yaml` here deploys this as a standalone **static site**. Since Vite bakes
-`VITE_API_BASE_URL` in at build time, it stays relative (`/api/v1`), and a
-rewrite rule proxies `/api/*` to the backend's deployed URL — same trick as the
-local nginx setup, so the browser's requests stay same-origin (no CORS needed).
+This deploys as a standalone **static site**. Since Vite bakes `VITE_API_BASE_URL`
+in at build time, it stays relative (`/api/v1`), and a rewrite rule proxies
+`/api/*` to the backend's deployed URL — same trick as the local nginx setup,
+so the browser's requests stay same-origin (no CORS needed). The backend is
+currently live at `https://domain-names.onrender.com` — if it's ever
+redeployed under a different URL, update the rewrite destination below (and
+in `render.yaml`) to match.
 
-**Before deploying, update the rewrite destination** in `render.yaml` to match
-your actual deployed backend URL (from the
-[DomainFinder backend repo](https://github.com/mansuri-sabit/Domain_names)'s
-Render deployment) — it defaults to `https://domainfinder-backend.onrender.com`,
-which is only correct if that exact service name was available when the
-backend was deployed.
+### Option A — Blueprint (reads `render.yaml` automatically)
 
 1. Push this repo to GitHub (already done if you're reading this from there).
 2. Render dashboard → **New → Blueprint** → point it at this repo.
 3. Deploy.
+
+### Option B — New Static Site (manual)
+
+1. Render dashboard → **New → Static Site** → point it at this repo.
+2. **Root Directory**: leave blank.
+3. **Build Command**: `npm ci && npm run build`
+4. **Publish Directory**: `dist`
+5. **Environment Variables**: add `VITE_API_BASE_URL` = `/api/v1`
+6. After creation, go to the site's **Redirects/Rewrites** tab and add, in this
+   order (order matters — first match wins):
+   - Source `/api/*` → Destination `https://domain-names.onrender.com/api/*` → Action **Rewrite**
+   - Source `/*` → Destination `/index.html` → Action **Rewrite**
