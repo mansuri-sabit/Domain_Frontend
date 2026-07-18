@@ -5,16 +5,14 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
-      # Relative path: the rewrite rule below proxies it to the backend, so the
-      # browser's requests stay same-origin — no CORS, no baked-in absolute URL.
+      # Absolute backend URL, baked in at build time. A same-origin rewrite
+      # proxy (source /api/* -> destination <backend>/api/*) was tried first
+      # but Render's CDN cached the proxied responses — a GET came back as a
+      # stale index.html and a POST came back empty. Direct CORS is the
+      # reliable path; see the backend's CORS_ORIGINS setting.
       - key: VITE_API_BASE_URL
-        value: /api/v1
+        value: https://domain-names.onrender.com/api/v1
     routes:
-      # Actual deployed backend URL (github.com/mansuri-sabit/Domain_names) —
-      # confirmed live, update here if the backend is ever redeployed elsewhere.
-      - type: rewrite
-        source: /api/*
-        destination: https://domain-names.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
